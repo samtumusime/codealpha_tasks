@@ -1,0 +1,104 @@
+#include <DHT.h>
+#include <Servo.h>
+
+// Pins
+#define DHTPIN 2
+#define DHTTYPE DHT22
+#define MQ2 A0
+#define PIR 3
+
+
+
+
+#define LDR A1
+#define TRIG 9
+#define ECHO 10
+
+#define LED_RED 4
+#define LED_GREEN 5
+#define LED_BLUE 6
+#define BUZZER 7
+
+Servo myservo;
+
+DHT dht(DHTPIN, DHTTYPE);
+
+void setup() {
+  Serial.begin(9600);
+  dht.begin();
+  myservo.attach(8);
+
+  // Actuators
+  pinMode(LED_RED, OUTPUT);
+  pinMode(LED_GREEN, OUTPUT);
+  pinMode(LED_BLUE, OUTPUT);
+  pinMode(BUZZER, OUTPUT);
+
+  // Sensors
+  pinMode(PIR, INPUT);
+  pinMode(TRIG, OUTPUT);
+  pinMode(ECHO, INPUT);
+}
+
+void loop() {
+  // --- DHT22 ---
+  float temp = dht.readTemperature();
+  float hum = dht.readHumidity();
+  Serial.print("Temp: "); Serial.print(temp);
+  Serial.print("C  Humidity: "); Serial.println(hum);
+
+  // --- MQ2 Gas ---
+  int gasVal = analogRead(MQ2);
+  Serial.print("Gas level: "); Serial.println(gasVal);
+
+  // --- PIR ---
+  int motion = digitalRead(PIR);
+  Serial.print("Motion: "); Serial.println(motion);
+
+  // --- LDR ---
+  int light = analogRead(LDR);
+  Serial.print("Light: "); Serial.println(light);
+
+  // --- Ultrasonic ---
+  long duration, distance;
+  digitalWrite(TRIG, LOW);
+  delayMicroseconds(2);
+  digitalWrite(TRIG, HIGH);
+  delayMicroseconds(10);
+  digitalWrite(TRIG, LOW);
+  duration = pulseIn(ECHO, HIGH);
+  distance = duration * 0.034 / 2;
+  Serial.print("Distance: "); Serial.println(distance);
+
+  // --- Control LEDs ---
+  if(light < 300){ // dark
+    digitalWrite(LED_RED, HIGH);
+    digitalWrite(LED_GREEN, HIGH);
+    digitalWrite(LED_BLUE, HIGH);
+  } else {
+    digitalWrite(LED_RED, LOW);
+    digitalWrite(LED_GREEN, LOW);
+    digitalWrite(LED_BLUE, LOW);
+  }
+
+  // --- Motion LED ---
+  if(motion == HIGH){
+    digitalWrite(LED_RED, HIGH); // motion indicator
+  }
+
+  // --- Gas alarm ---
+  if(gasVal > 10){
+    digitalWrite(BUZZER, HIGH);
+  } else {
+    digitalWrite(BUZZER, LOW);
+  }
+
+  // --- Servo based on distance ---
+  if(distance < 20){ // object near
+    myservo.write(90);
+  } else {
+    myservo.write(0);
+  }
+
+  delay(2000); // 2 seconds
+}
